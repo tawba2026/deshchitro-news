@@ -11,7 +11,7 @@ export function Footer() {
           <p className="mt-4 text-sm opacity-80">সত্য, নিরপেক্ষ ও দায়িত্বশীল সাংবাদিকতায় বিশ্বাসী একটি বাংলা সংবাদমাধ্যম।</p>
         </div>
         <div className="text-sm leading-7 opacity-90">
-          <p><span className="font-semibold">সম্পাদক ও প্রকাশক:</span> মোহাম্মদ আরিফুল ইসলাম</p>
+          <p><span className="font-semibold">সম্পাদক ও প্রকাশক:</span> নাদিম মাহমুদ</p>
           <p><span className="font-semibold">কার্যালয়:</span> বাড়ি ২৭, সড়ক ১১, বনানী, ঢাকা-১২১৩</p>
           <p><span className="font-semibold">ইমেইল:</span> <a className="font-en hover:underline" href="mailto:news@deshchitro.com">news@deshchitro.com</a></p>
           <p><span className="font-semibold">ফোন:</span> <span className="font-en">+880 2 5501 2345</span></p>
