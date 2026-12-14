@@ -105,3 +105,8 @@ export function facebookEmbed(url: string): string | null {
   if (!/^https?:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.watch)\//i.test(u)) return null;
   return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false`;
 }
+
+/** Headline bar under the header: always the 5 newest posts (list is newest first). */
+export function latestHeadlines<T>(newestFirst: T[]): T[] {
+  return newestFirst.slice(0, 5);
+}

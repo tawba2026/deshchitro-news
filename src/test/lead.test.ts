@@ -19,3 +19,10 @@ describe("facebookEmbed", () => {
     expect(facebookEmbed("https://youtube.com/watch?v=abc")).toBeNull();
   });
 });
+
+import { latestHeadlines } from "@/lib/news";
+describe("latestHeadlines", () => {
+  it("shows the 5 newest posts", () => {
+    expect(latestHeadlines([1, 2, 3, 4, 5, 6, 7])).toEqual([1, 2, 3, 4, 5]);
+  });
+});

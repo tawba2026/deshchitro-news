@@ -1,9 +1,9 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Search, CloudSun, MapPin, Facebook, Youtube } from "lucide-react";
 import { Logo } from "./Logo";
-import { CATEGORIES, allArticlesQuery, toBn } from "@/lib/news";
+import { CATEGORIES, allArticlesQuery, latestHeadlines, toBn } from "@/lib/news";
 
 function XIcon() {
   return (
@@ -102,9 +102,14 @@ export function NavBar() {
   );
 }
 
+// Rendered only in the browser so server and browser can never produce two copies of the bar.
 export function BreakingTicker() {
+  return <ClientOnly fallback={null}><TickerBar /></ClientOnly>;
+}
+
+function TickerBar() {
   const { data } = useQuery(allArticlesQuery());
-  const items = (data ?? []).filter((a) => a.is_breaking);
+  const items = latestHeadlines(data ?? []);
   if (items.length === 0) return null;
   return (
     <div className="bg-primary text-primary-foreground">
