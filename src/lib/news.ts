@@ -53,7 +53,7 @@ export function formatBnDate(iso: string | Date): string {
 }
 
 const LIST_COLS =
-  "id,title,summary,category,image_url,reporter,is_breaking,is_lead,views,created_at,image_caption,body,updated_at,youtube_url,show_on_top";
+  "id,title,summary,category,image_url,reporter,is_breaking,is_lead,views,created_at,image_caption,body,updated_at,youtube_url,show_on_top,facebook_url";
 
 export const allArticlesQuery = () =>
   queryOptions({
@@ -97,4 +97,11 @@ export function stripHtml(html: string): string {
 /** Top-of-homepage story: the newest article whose "show on top" is on (list is newest first). */
 export function pickLead<T extends Pick<Article, "show_on_top">>(newestFirst: T[]): T | undefined {
   return newestFirst.find((a) => a.show_on_top);
+}
+
+/** Embed URL for a Facebook video/reel link, or null when the link is not a Facebook video. */
+export function facebookEmbed(url: string): string | null {
+  const u = url.trim();
+  if (!/^https?:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.watch)\//i.test(u)) return null;
+  return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=false`;
 }

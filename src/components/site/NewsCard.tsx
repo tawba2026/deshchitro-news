@@ -26,7 +26,7 @@ export function NewsCard({ a, variant = "card", showCategory = false }: { a: Art
   return (
     <Link to="/article/$id" params={{ id: a.id }} className="group block">
       <div className="relative aspect-[16/10] overflow-hidden rounded-sm bg-muted">
-        {a.youtube_url && <span className="absolute left-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground"><Play className="h-4 w-4 fill-current" /></span>}
+        {(a.youtube_url || a.facebook_url) && <span className="absolute left-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground"><Play className="h-4 w-4 fill-current" /></span>}
         <img src={articleImage(a)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
       </div>
       {showCategory && <p className="mt-2 text-xs font-semibold text-primary">{categoryName(a.category)}</p>}

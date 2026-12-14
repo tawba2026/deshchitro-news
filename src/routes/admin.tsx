@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Pencil, Trash2, Plus, LogOut, Upload, ExternalLink } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { allArticlesQuery, articleImage, categoryName, EDITABLE_CATEGORIES, timeAgo, toBn, youtubeId, type Article } from "@/lib/news";
+import { allArticlesQuery, articleImage, categoryName, EDITABLE_CATEGORIES, timeAgo, toBn, youtubeId, facebookEmbed, type Article } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -93,8 +93,8 @@ function AuthForm() {
   );
 }
 
-type Draft = Pick<Article, "title" | "summary" | "category" | "image_url" | "image_caption" | "reporter" | "is_breaking" | "show_on_top" | "body" | "youtube_url">;
-const EMPTY: Draft = { title: "", summary: "", category: "bangladesh", image_url: "", image_caption: "", reporter: "নিজস্ব প্রতিবেদক", is_breaking: false, show_on_top: true, body: "", youtube_url: "" };
+type Draft = Pick<Article, "title" | "summary" | "category" | "image_url" | "image_caption" | "reporter" | "is_breaking" | "show_on_top" | "body" | "youtube_url" | "facebook_url">;
+const EMPTY: Draft = { title: "", summary: "", category: "bangladesh", image_url: "", image_caption: "", reporter: "নিজস্ব প্রতিবেদক", is_breaking: false, show_on_top: true, body: "", youtube_url: "", facebook_url: "" };
 
 function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; onDone: () => void }) {
   const [d, setD] = useState<Draft>(initial);
@@ -153,13 +153,19 @@ function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; on
         {d.youtube_url && !vid && <p className="text-xs text-destructive">সঠিক YouTube লিংক দিন।</p>}
         {vid && <p className="text-xs text-muted-foreground">ভিডিওটি খবরের পাতায় ও হোমপেজের ভিডিও সেকশনে দেখাবে। ছবি না দিলে ভিডিওর থাম্বনেইল ব্যবহার হবে।</p>}
       </div>
+      <div className="space-y-1">
+        <Label htmlFor="fb">Facebook ভিডিও লিংক (ঐচ্ছিক)</Label>
+        <Input id="fb" value={d.facebook_url} onChange={(e) => set("facebook_url", e.target.value)} placeholder="https://www.facebook.com/…/videos/…" />
+        {d.facebook_url && !facebookEmbed(d.facebook_url) && <p className="text-xs text-destructive">সঠিক Facebook ভিডিও লিংক দিন।</p>}
+        {facebookEmbed(d.facebook_url) && <p className="text-xs text-muted-foreground">ভিডিওটি খবরের পাতায় দেখাবে। ভিডিওটি Facebook-এ পাবলিক হতে হবে। একটা ছবিও দিন, সেটা কার্ডে দেখাবে।</p>}
+      </div>
       <div className="space-y-1"><Label htmlFor="cap">ছবির ক্যাপশন</Label><Input id="cap" value={d.image_caption} onChange={(e) => set("image_caption", e.target.value)} /></div>
       <div className="flex flex-wrap gap-6">
         <label className="flex items-center gap-2"><Switch checked={d.is_breaking} onCheckedChange={(v) => set("is_breaking", v)} />ব্রেকিং নিউজ</label>
         <label className="flex items-center gap-2"><Switch checked={d.show_on_top} onCheckedChange={(v) => set("show_on_top", v)} />হোমপেজের শীর্ষে দেখাও</label>
       </div>
       <div className="space-y-1"><Label>মূল লেখা</Label><RichEditor value={d.body} onChange={(v) => set("body", v)} /></div>
-      <div className="flex gap-2"><Button type="submit" disabled={save.isPending || uploading || (d.youtube_url !== "" && !vid)}>সংরক্ষণ করুন</Button><Button type="button" variant="outline" onClick={onDone}>বাতিল</Button></div>
+      <div className="flex gap-2"><Button type="submit" disabled={save.isPending || uploading || (d.youtube_url !== "" && !vid) || (d.facebook_url !== "" && !facebookEmbed(d.facebook_url))}>সংরক্ষণ করুন</Button><Button type="button" variant="outline" onClick={onDone}>বাতিল</Button></div>
     </form>
   );
 }
@@ -203,7 +209,7 @@ function Dashboard({ session }: { session: Session }) {
           {[
             ["মোট খবর", all.length],
             ["ব্রেকিং", all.filter((a) => a.is_breaking).length],
-            ["ভিডিও খবর", all.filter((a) => a.youtube_url).length],
+            ["ভিডিও খবর", all.filter((a) => a.youtube_url || a.facebook_url).length],
             ["মোট পাঠ", all.reduce((n, a) => n + a.views, 0)],
           ].map(([l, n]) => (
             <div key={String(l)} className="rounded-sm border border-border p-4"><p className="text-sm text-muted-foreground">{l}</p><p className="text-2xl font-bold text-headline">{toBn(Number(n))}</p></div>
@@ -220,12 +226,12 @@ function Dashboard({ session }: { session: Session }) {
                   {categoryName(a.category)} · {timeAgo(a.created_at)}
                   {a.is_breaking && <span className="ml-2 font-semibold text-primary">ব্রেকিং</span>}
                   {!a.show_on_top && <span className="ml-2 text-muted-foreground">শীর্ষে লুকানো</span>}
-                  {a.youtube_url && <span className="ml-2 font-semibold text-primary">ভিডিও</span>}
+                  {(a.youtube_url || a.facebook_url) && <span className="ml-2 font-semibold text-primary">ভিডিও</span>}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
                 <Button size="icon" variant="ghost" aria-label="দেখুন" asChild><Link to="/article/$id" params={{ id: a.id }}><ExternalLink className="h-4 w-4" /></Link></Button>
-                <Button size="icon" variant="ghost" aria-label="সম্পাদনা" onClick={() => setEditing({ id: a.id, draft: { title: a.title, summary: a.summary, category: a.category, image_url: a.image_url, image_caption: a.image_caption, reporter: a.reporter, is_breaking: a.is_breaking, show_on_top: a.show_on_top, body: a.body, youtube_url: a.youtube_url } })}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label="সম্পাদনা" onClick={() => setEditing({ id: a.id, draft: { title: a.title, summary: a.summary, category: a.category, image_url: a.image_url, image_caption: a.image_caption, reporter: a.reporter, is_breaking: a.is_breaking, show_on_top: a.show_on_top, body: a.body, youtube_url: a.youtube_url, facebook_url: a.facebook_url } })}><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label="মুছুন" onClick={() => { if (confirm("খবরটি মুছে ফেলবেন?")) del.mutate(a.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
               </div>
             </div>

@@ -1,0 +1,1 @@
+alter table public.articles add column facebook_url text not null default '';

@@ -19,6 +19,7 @@ export type Database = {
           body: string
           category: string
           created_at: string
+          facebook_url: string
           id: string
           image_caption: string
           image_url: string
@@ -37,6 +38,7 @@ export type Database = {
           body?: string
           category?: string
           created_at?: string
+          facebook_url?: string
           id?: string
           image_caption?: string
           image_url?: string
@@ -54,6 +56,7 @@ export type Database = {
           body?: string
           category?: string
           created_at?: string
+          facebook_url?: string
           id?: string
           image_caption?: string
           image_url?: string

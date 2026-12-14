@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Facebook, Link2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
-import { allArticlesQuery, articleImage, articleQuery, categoryName, formatBnDate, youtubeId } from "@/lib/news";
+import { allArticlesQuery, articleImage, articleQuery, categoryName, formatBnDate, youtubeId, facebookEmbed } from "@/lib/news";
 import { NewsCard } from "@/components/site/NewsCard";
 
 export const Route = createFileRoute("/article/$id")({
@@ -62,8 +62,12 @@ function ArticlePage() {
           <div className="mt-6 aspect-video overflow-hidden rounded-sm bg-ink">
             <iframe className="h-full w-full" src={`https://www.youtube.com/embed/${youtubeId(a.youtube_url) ?? ""}`} title={a.title} allow="encrypted-media; picture-in-picture" allowFullScreen />
           </div>
+        ) : facebookEmbed(a.facebook_url) ? (
+          <div className="mt-6 aspect-video overflow-hidden rounded-sm bg-ink">
+            <iframe className="h-full w-full" src={facebookEmbed(a.facebook_url) ?? ""} title={a.title} allow="encrypted-media; picture-in-picture; clipboard-write" allowFullScreen />
+          </div>
         ) : null}
-        {a.image_url && !youtubeId(a.youtube_url) && (
+        {a.image_url && !youtubeId(a.youtube_url) && !facebookEmbed(a.facebook_url) && (
           <figure className="mt-6">
             <img src={a.image_url} alt={a.image_caption} fetchPriority="high" className="w-full rounded-sm object-cover" />
             {a.image_caption && <figcaption className="mt-2 text-sm text-muted-foreground">{a.image_caption}</figcaption>}

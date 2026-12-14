@@ -29,7 +29,7 @@ function CategoryPage() {
   const { slug } = Route.useParams();
   const { name } = Route.useLoaderData();
   const { data } = useSuspenseQuery(allArticlesQuery());
-  const items = slug === "latest" ? data : slug === "video" ? data.filter((a) => a.youtube_url) : data.filter((a) => a.category === slug);
+  const items = slug === "latest" ? data : slug === "video" ? data.filter((a) => a.youtube_url || a.facebook_url) : data.filter((a) => a.category === slug);
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <h1 className="mb-8 border-l-4 border-primary pl-3 text-3xl font-bold text-headline">{name}</h1>
