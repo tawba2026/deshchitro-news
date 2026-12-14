@@ -25,6 +25,7 @@ export type Database = {
           is_breaking: boolean
           is_lead: boolean
           reporter: string
+          show_on_top: boolean
           summary: string
           title: string
           updated_at: string
@@ -42,6 +43,7 @@ export type Database = {
           is_breaking?: boolean
           is_lead?: boolean
           reporter?: string
+          show_on_top?: boolean
           summary?: string
           title: string
           updated_at?: string
@@ -58,6 +60,7 @@ export type Database = {
           is_breaking?: boolean
           is_lead?: boolean
           reporter?: string
+          show_on_top?: boolean
           summary?: string
           title?: string
           updated_at?: string

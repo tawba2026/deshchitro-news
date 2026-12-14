@@ -1,0 +1,1 @@
+alter table public.articles add column show_on_top boolean not null default true;

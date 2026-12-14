@@ -106,15 +106,14 @@ export function BreakingTicker() {
   const { data } = useQuery(allArticlesQuery());
   const items = (data ?? []).filter((a) => a.is_breaking);
   if (items.length === 0) return null;
-  const loop = [...items, ...items];
   return (
     <div className="bg-primary text-primary-foreground">
       <div className="mx-auto flex max-w-7xl items-stretch">
         <span className="z-10 shrink-0 bg-headline px-4 py-2 font-bold">ব্রেকিং নিউজ</span>
         <div className="relative flex-1 overflow-hidden">
-          <div className="animate-ticker flex w-max gap-10 whitespace-nowrap py-2 pl-6">
-            {loop.map((a, i) => (
-              <Link key={`${a.id}-${i}`} to="/article/$id" params={{ id: a.id }} className="font-medium hover:underline">
+          <div className="animate-ticker flex w-max gap-10 whitespace-nowrap py-2 pl-[100%]">
+            {items.map((a) => (
+              <Link key={a.id} to="/article/$id" params={{ id: a.id }} className="font-medium hover:underline">
                 ● {a.title}
               </Link>
             ))}

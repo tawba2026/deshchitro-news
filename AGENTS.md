@@ -31,4 +31,5 @@ use the editor.
 # Project rules
 - News articles live in the `articles` table; public reads go through the browser Supabase client via query options in src/lib/news.ts. Why: one shared cache for all pages.
 - Admin writes happen from the browser and are enforced by RLS with `has_role(..., 'admin')`; the first signed-up user becomes admin via a trigger. Why: no server-side admin code needed.
+- Homepage lead = newest article with show_on_top (pickLead in src/lib/news.ts); is_lead column is legacy and unused. Why: posts go to the top automatically.
 - Site chrome (header, nav, ticker, footer) is rendered in __root.tsx. Why: shared on every page.

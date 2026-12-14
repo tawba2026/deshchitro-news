@@ -53,7 +53,7 @@ export function formatBnDate(iso: string | Date): string {
 }
 
 const LIST_COLS =
-  "id,title,summary,category,image_url,reporter,is_breaking,is_lead,views,created_at,image_caption,body,updated_at,youtube_url";
+  "id,title,summary,category,image_url,reporter,is_breaking,is_lead,views,created_at,image_caption,body,updated_at,youtube_url,show_on_top";
 
 export const allArticlesQuery = () =>
   queryOptions({
@@ -92,4 +92,9 @@ export function articleImage(a: Pick<Article, "image_url" | "youtube_url">): str
 
 export function stripHtml(html: string): string {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** Top-of-homepage story: the newest article whose "show on top" is on (list is newest first). */
+export function pickLead<T extends Pick<Article, "show_on_top">>(newestFirst: T[]): T | undefined {
+  return newestFirst.find((a) => a.show_on_top);
 }

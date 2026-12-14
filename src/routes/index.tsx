@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { allArticlesQuery, articleImage, timeAgo, type Article } from "@/lib/news";
+import { allArticlesQuery, articleImage, timeAgo, type Article, pickLead } from "@/lib/news";
 import { NewsCard } from "@/components/site/NewsCard";
 import { SidebarTabs } from "@/components/site/SidebarTabs";
 import { VideoSection } from "@/components/site/VideoSection";
@@ -45,7 +45,7 @@ function Block({ title, slug, items, cols }: { title: string; slug: string; item
 
 function Index() {
   const { data } = useSuspenseQuery(allArticlesQuery());
-  const lead = data.find((a) => a.is_lead) ?? data[0];
+  const lead = pickLead(data);
   const rest = data.filter((a) => a.id !== lead?.id);
   const by = (c: string) => data.filter((a) => a.category === c);
   return (

@@ -93,15 +93,14 @@ function AuthForm() {
   );
 }
 
-type Draft = Pick<Article, "title" | "summary" | "category" | "image_url" | "image_caption" | "reporter" | "is_breaking" | "is_lead" | "body" | "youtube_url">;
-const EMPTY: Draft = { title: "", summary: "", category: "bangladesh", image_url: "", image_caption: "", reporter: "নিজস্ব প্রতিবেদক", is_breaking: false, is_lead: false, body: "", youtube_url: "" };
+type Draft = Pick<Article, "title" | "summary" | "category" | "image_url" | "image_caption" | "reporter" | "is_breaking" | "show_on_top" | "body" | "youtube_url">;
+const EMPTY: Draft = { title: "", summary: "", category: "bangladesh", image_url: "", image_caption: "", reporter: "নিজস্ব প্রতিবেদক", is_breaking: false, show_on_top: true, body: "", youtube_url: "" };
 
 function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; onDone: () => void }) {
   const [d, setD] = useState<Draft>(initial);
   const qc = useQueryClient();
   const save = useMutation({
     mutationFn: async () => {
-      if (d.is_lead) await supabase.from("articles").update({ is_lead: false }).eq("is_lead", true);
       const res = id
         ? await supabase.from("articles").update({ ...d, updated_at: new Date().toISOString() }).eq("id", id)
         : await supabase.from("articles").insert(d);
@@ -157,7 +156,7 @@ function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; on
       <div className="space-y-1"><Label htmlFor="cap">ছবির ক্যাপশন</Label><Input id="cap" value={d.image_caption} onChange={(e) => set("image_caption", e.target.value)} /></div>
       <div className="flex flex-wrap gap-6">
         <label className="flex items-center gap-2"><Switch checked={d.is_breaking} onCheckedChange={(v) => set("is_breaking", v)} />ব্রেকিং নিউজ</label>
-        <label className="flex items-center gap-2"><Switch checked={d.is_lead} onCheckedChange={(v) => set("is_lead", v)} />লিড নিউজ</label>
+        <label className="flex items-center gap-2"><Switch checked={d.show_on_top} onCheckedChange={(v) => set("show_on_top", v)} />হোমপেজের শীর্ষে দেখাও</label>
       </div>
       <div className="space-y-1"><Label>মূল লেখা</Label><RichEditor value={d.body} onChange={(v) => set("body", v)} /></div>
       <div className="flex gap-2"><Button type="submit" disabled={save.isPending || uploading || (d.youtube_url !== "" && !vid)}>সংরক্ষণ করুন</Button><Button type="button" variant="outline" onClick={onDone}>বাতিল</Button></div>
@@ -220,13 +219,13 @@ function Dashboard({ session }: { session: Session }) {
                 <p className="text-xs text-muted-foreground">
                   {categoryName(a.category)} · {timeAgo(a.created_at)}
                   {a.is_breaking && <span className="ml-2 font-semibold text-primary">ব্রেকিং</span>}
-                  {a.is_lead && <span className="ml-2 font-semibold text-primary">লিড</span>}
+                  {!a.show_on_top && <span className="ml-2 text-muted-foreground">শীর্ষে লুকানো</span>}
                   {a.youtube_url && <span className="ml-2 font-semibold text-primary">ভিডিও</span>}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
                 <Button size="icon" variant="ghost" aria-label="দেখুন" asChild><Link to="/article/$id" params={{ id: a.id }}><ExternalLink className="h-4 w-4" /></Link></Button>
-                <Button size="icon" variant="ghost" aria-label="সম্পাদনা" onClick={() => setEditing({ id: a.id, draft: { title: a.title, summary: a.summary, category: a.category, image_url: a.image_url, image_caption: a.image_caption, reporter: a.reporter, is_breaking: a.is_breaking, is_lead: a.is_lead, body: a.body, youtube_url: a.youtube_url } })}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label="সম্পাদনা" onClick={() => setEditing({ id: a.id, draft: { title: a.title, summary: a.summary, category: a.category, image_url: a.image_url, image_caption: a.image_caption, reporter: a.reporter, is_breaking: a.is_breaking, show_on_top: a.show_on_top, body: a.body, youtube_url: a.youtube_url } })}><Pencil className="h-4 w-4" /></Button>
                 <Button size="icon" variant="ghost" aria-label="মুছুন" onClick={() => { if (confirm("খবরটি মুছে ফেলবেন?")) del.mutate(a.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
               </div>
             </div>

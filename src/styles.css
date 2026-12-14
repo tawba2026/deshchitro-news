@@ -140,7 +140,7 @@
   & blockquote { border-left: 4px solid var(--primary); padding-left: 1rem; font-style: italic; color: var(--muted-foreground); }
 }
 
-@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 @utility animate-ticker {
   animation: ticker 60s linear infinite;
   &:hover { animation-play-state: paused; }
