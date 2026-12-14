@@ -1,0 +1,9 @@
+[
+{"capability":"code","source":"deshchitro-main.zip","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"schema","source":"drizzle migrations","outcome":"migrate","status":"verified","next_action":null},
+{"capability":"records","source":"seed articles in migration","outcome":"migrate","status":"verified","next_action":"Real articles from the old site need a CSV/JSON export"},
+{"capability":"auth identities","source":"Supabase email/password","outcome":"migrate","status":"pending","next_action":"First account to sign up at /admin becomes admin; old accounts not exported"},
+{"capability":"authorization","source":"user_roles + has_role RLS","outcome":"migrate","status":"implemented","next_action":"Verify admin publish after first sign-up"},
+{"capability":"uploaded file bytes","source":"news-images bucket + CDN photos","outcome":"migrate","status":"partial","next_action":"Old CDN photos could not be copied; 5 sample photos regenerated. Uploaded article images need re-upload"},
+{"capability":"secrets","source":"none","outcome":"none","status":"verified","next_action":null}
+]

@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+# Project rules
+- News articles live in the `articles` table; public reads go through the browser Supabase client via query options in src/lib/news.ts. Why: one shared cache for all pages.
+- Admin writes happen from the browser and are enforced by RLS with `has_role(..., 'admin')`; the first signed-up user becomes admin via a trigger. Why: no server-side admin code needed.
+- Site chrome (header, nav, ticker, footer) is rendered in __root.tsx. Why: shared on every page.

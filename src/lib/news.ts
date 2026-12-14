@@ -1,0 +1,95 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+
+export type Article = Tables<"articles">;
+
+export const SITE_NAME = "দেশচিত্র";
+export const SITE_NAME_EN = "DeshChitro";
+
+export const CATEGORIES = [
+  { slug: "latest", bn: "সর্বশেষ", en: "Latest" },
+  { slug: "bangladesh", bn: "বাংলাদেশ", en: "Bangladesh" },
+  { slug: "politics", bn: "রাজনীতি", en: "Politics" },
+  { slug: "international", bn: "আন্তর্জাতিক", en: "International" },
+  { slug: "sports", bn: "খেলাধুলা", en: "Sports" },
+  { slug: "entertainment", bn: "বিনোদন", en: "Entertainment" },
+  { slug: "tech", bn: "প্রযুক্তি", en: "Tech" },
+  { slug: "opinion", bn: "মতামত", en: "Opinion" },
+  { slug: "video", bn: "ভিডিও", en: "Video" },
+] as const;
+
+export const EDITABLE_CATEGORIES = CATEGORIES.filter((c) => c.slug !== "latest" && c.slug !== "video");
+
+export function categoryName(slug: string): string {
+  return CATEGORIES.find((c) => c.slug === slug)?.bn ?? slug;
+}
+
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+export function toBn(n: number | string): string {
+  return String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const diff = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
+  if (diff < 60) return "এইমাত্র";
+  const m = Math.floor(diff / 60);
+  if (m < 60) return `${toBn(m)} মিনিট আগে`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${toBn(h)} ঘণ্টা আগে`;
+  const d = Math.floor(h / 24);
+  return `${toBn(d)} দিন আগে`;
+}
+
+export function formatBnDate(iso: string | Date): string {
+  return new Intl.DateTimeFormat("bn-BD", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Dhaka",
+  }).format(new Date(iso));
+}
+
+const LIST_COLS =
+  "id,title,summary,category,image_url,reporter,is_breaking,is_lead,views,created_at,image_caption,body,updated_at,youtube_url";
+
+export const allArticlesQuery = () =>
+  queryOptions({
+    queryKey: ["articles", "all"],
+    queryFn: async (): Promise<Article[]> => {
+      const { data, error } = await supabase
+        .from("articles")
+        .select(LIST_COLS)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+
+export const articleQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["articles", "one", id],
+    queryFn: async (): Promise<Article | null> => {
+      const { data, error } = await supabase.from("articles").select("*").eq("id", id).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+
+export function youtubeId(url: string): string | null {
+  const m = url.trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m?.[1] ?? null;
+}
+
+export function articleImage(a: Pick<Article, "image_url" | "youtube_url">): string {
+  if (a.image_url) return a.image_url;
+  const id = youtubeId(a.youtube_url);
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : "";
+}
+
+export function stripHtml(html: string): string {
+  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
