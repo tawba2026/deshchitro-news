@@ -33,3 +33,4 @@ use the editor.
 - Admin writes happen from the browser and are enforced by RLS with `has_role(..., 'admin')`; the first signed-up user becomes admin via a trigger. Why: no server-side admin code needed.
 - Homepage lead = newest article with show_on_top (pickLead in src/lib/news.ts); is_lead column is legacy and unused. Why: posts go to the top automatically.
 - Site chrome (header, nav, ticker, footer) is rendered in __root.tsx. Why: shared on every page.
+- YouTube news on home and article pages uses NewsVideoPlayer and the lazy IFrame API helper in src/lib/youtube-player.ts; controls sit outside the embed and completion returns to the poster. Why: one playback lifecycle without obscuring YouTube branding.

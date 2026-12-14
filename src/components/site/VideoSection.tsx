@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Play } from "lucide-react";
 import { articleImage, youtubeId, type Article } from "@/lib/news";
+import { NewsVideoPlayer } from "./NewsVideoPlayer";
 
 export function VideoSection({ articles }: { articles: Article[] }) {
   const videos = articles.flatMap((a) => {
@@ -21,16 +21,7 @@ export function VideoSection({ articles }: { articles: Article[] }) {
         </div>
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div>
-            <div className="aspect-video overflow-hidden rounded-sm bg-ink-muted">
-              {playing ? (
-                <iframe className="h-full w-full" src={`https://www.youtube.com/embed/${active.vid}?autoplay=1`} title={active.a.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-              ) : (
-                <button onClick={() => setPlaying(true)} className="group relative h-full w-full" aria-label={`চালান: ${active.a.title}`}>
-                  <img src={articleImage(active.a)} alt="" loading="lazy" className="h-full w-full object-cover opacity-80" />
-                  <span className="absolute inset-0 grid place-items-center"><span className="grid h-16 w-16 place-items-center rounded-full bg-primary transition-transform group-hover:scale-110"><Play className="h-7 w-7 fill-current" /></span></span>
-                </button>
-              )}
-            </div>
+            <NewsVideoPlayer key={active.a.id} videoId={active.vid} title={active.a.title} poster={articleImage(active.a)} autoStart={playing} />
             <Link to="/article/$id" params={{ id: active.a.id }} className="mt-3 block text-xl font-semibold hover:text-primary">{active.a.title}</Link>
           </div>
           <div className="flex flex-col gap-3">

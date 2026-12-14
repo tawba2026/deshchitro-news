@@ -5,6 +5,7 @@ import { Facebook, Link2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { allArticlesQuery, articleImage, articleQuery, categoryName, formatBnDate, youtubeId, facebookEmbed } from "@/lib/news";
 import { NewsCard } from "@/components/site/NewsCard";
+import { NewsVideoPlayer } from "@/components/site/NewsVideoPlayer";
 
 export const Route = createFileRoute("/article/$id")({
   loader: async ({ context, params }) => {
@@ -59,8 +60,8 @@ function ArticlePage() {
           </div>
         </div>
         {youtubeId(a.youtube_url) ? (
-          <div className="mt-6 aspect-video overflow-hidden rounded-sm bg-ink">
-            <iframe className="h-full w-full" src={`https://www.youtube.com/embed/${youtubeId(a.youtube_url) ?? ""}`} title={a.title} allow="encrypted-media; picture-in-picture" allowFullScreen />
+          <div className="mt-6">
+            <NewsVideoPlayer key={a.id} videoId={youtubeId(a.youtube_url) ?? ""} title={a.title} poster={articleImage(a)} />
           </div>
         ) : facebookEmbed(a.facebook_url) ? (
           <div className="mt-6 aspect-video overflow-hidden rounded-sm bg-ink">
