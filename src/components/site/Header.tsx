@@ -1,8 +1,9 @@
-import { ClientOnly, Link, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Search, CloudSun, MapPin, Facebook, Youtube } from "lucide-react";
+import { CloudSun, MapPin, Facebook, Youtube } from "lucide-react";
 import { Logo } from "./Logo";
+import { NewsSearch } from "./NewsSearch";
 import { CATEGORIES, allArticlesQuery, latestHeadlines, toBn } from "@/lib/news";
 
 function XIcon() {
@@ -45,8 +46,6 @@ function Dates() {
 }
 
 export function Header() {
-  const [q, setQ] = useState("");
-  const navigate = useNavigate();
   return (
     <header>
       <div className="border-b border-border bg-secondary text-xs sm:text-sm">
@@ -61,16 +60,7 @@ export function Header() {
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
         <Logo />
         <div className="flex items-center gap-3">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              navigate({ to: "/search", search: { q } });
-            }}
-            className="flex min-w-0 flex-1 items-center rounded-sm border border-input sm:w-72 sm:flex-none"
-          >
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খবর খুঁজুন…" aria-label="খবর খুঁজুন" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-hidden" />
-            <button type="submit" aria-label="Search" className="px-3 text-muted-foreground hover:text-primary"><Search className="h-4 w-4" /></button>
-          </form>
+          <NewsSearch />
           <div className="flex shrink-0 items-center gap-1">
             <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook" className="grid h-8 w-8 place-items-center rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground"><Facebook className="h-4 w-4" /></a>
             <a href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube" className="grid h-8 w-8 place-items-center rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground"><Youtube className="h-4 w-4" /></a>

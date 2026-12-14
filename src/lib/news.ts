@@ -69,6 +69,55 @@ export const allArticlesQuery = () =>
     },
   });
 
+const SEARCH_ALIASES: Record<string, string[]> = {
+  bangladesh: ["bangla", "বাংলাদেশের", "দেশ"],
+  politics: ["political", "rajniti", "রাজনৈতিক"],
+  international: ["world", "বিশ্ব", "আন্তর্জাতিকের"],
+  sports: ["sport", "khela", "khelar", "খেলা", "খেলার", "স্পোর্টস"],
+  entertainment: ["binodon", "বিনোদনের"],
+  tech: ["technology", "প্রযুক্তির"],
+  opinion: ["মতামতের"],
+  video: ["ভিডিওর"],
+};
+
+/** Each word must match text or a category; generic 'news' does not block category searches. */
+export function newsSearchFilters(raw: string): string[] {
+  const words = raw.normalize("NFC").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const meaningful = words.filter((w) => !["news", "নিউজ", "খবর", "সংবাদ"].includes(w));
+  return (meaningful.length ? meaningful : words).map((word) => {
+    // Quote PostgREST values and escape SQL wildcard characters: punctuation stays literal.
+    const pattern = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
+    const quoted = `"${pattern.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+    const conditions = ["title", "summary", "body"].map((field) => `${field}.ilike.${quoted}`);
+    for (const c of CATEGORIES) {
+      if (![c.bn, c.en.toLowerCase(), c.slug, ...(SEARCH_ALIASES[c.slug] ?? [])].some((name) => name.includes(word))) continue;
+      if (c.slug === "latest") {
+        if ([c.bn, c.en.toLowerCase(), c.slug].includes(word)) return "id.not.is.null";
+        continue;
+      }
+      if (c.slug === "video") conditions.push('youtube_url.neq.""', 'facebook_url.neq.""');
+      else conditions.push(`category.eq.${c.slug}`);
+    }
+    return conditions.join(",");
+  });
+}
+
+export const searchArticlesQuery = (q: string, page = 1, pageSize = 24) =>
+  queryOptions({
+    queryKey: ["articles", "search", q.normalize("NFC").trim().toLowerCase(), page, pageSize],
+    staleTime: 30_000,
+    queryFn: async ({ signal }): Promise<{ items: Article[]; total: number }> => {
+      if (!q.trim()) return { items: [], total: 0 };
+      let query = supabase.from("articles").select(LIST_COLS, { count: "exact" });
+      for (const filter of newsSearchFilters(q)) query = query.or(filter);
+      const start = (Math.max(1, page) - 1) * pageSize;
+      const { data, count, error } = await query.order("created_at", { ascending: false })
+        .range(start, start + pageSize - 1).abortSignal(signal);
+      if (error) throw new Error(error.message);
+      return { items: data ?? [], total: count ?? 0 };
+    },
+  });
+
 export const articleQuery = (id: string) =>
   queryOptions({
     queryKey: ["articles", "one", id],
