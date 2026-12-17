@@ -14,6 +14,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      ads: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string
+          is_active: boolean
+          link_url: string
+          placement: string
+          sort_order: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          link_url?: string
+          placement?: string
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          link_url?: string
+          placement?: string
+          sort_order?: number
+          title?: string
+        }
+        Relationships: []
+      }
       articles: {
         Row: {
           body: string
@@ -25,6 +59,7 @@ export type Database = {
           image_url: string
           is_breaking: boolean
           is_lead: boolean
+          is_published: boolean
           reporter: string
           show_on_top: boolean
           summary: string
@@ -44,6 +79,7 @@ export type Database = {
           image_url?: string
           is_breaking?: boolean
           is_lead?: boolean
+          is_published?: boolean
           reporter?: string
           show_on_top?: boolean
           summary?: string
@@ -62,12 +98,109 @@ export type Database = {
           image_url?: string
           is_breaking?: boolean
           is_lead?: boolean
+          is_published?: boolean
           reporter?: string
           show_on_top?: boolean
           summary?: string
           title?: string
           updated_at?: string
           views?: number
+          youtube_url?: string
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          created_at: string
+          name_bn: string
+          name_en: string
+          show_in_menu: boolean
+          slug: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          name_bn: string
+          name_en?: string
+          show_in_menu?: boolean
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          name_bn?: string
+          name_en?: string
+          show_in_menu?: boolean
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      daily_views: {
+        Row: {
+          day: string
+          views: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          views?: number
+        }
+        Update: {
+          day?: string
+          views?: number
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          address: string
+          editor_name: string
+          email: string
+          facebook_url: string
+          id: number
+          meta_description: string
+          meta_keywords: string
+          phone: string
+          site_name: string
+          site_name_en: string
+          tagline: string
+          updated_at: string
+          x_url: string
+          youtube_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          editor_name?: string
+          email?: string
+          facebook_url?: string
+          id?: number
+          meta_description?: string
+          meta_keywords?: string
+          phone?: string
+          site_name?: string
+          site_name_en?: string
+          tagline?: string
+          updated_at?: string
+          x_url?: string
+          youtube_url?: string
+        }
+        Update: {
+          address?: string
+          editor_name?: string
+          email?: string
+          facebook_url?: string
+          id?: number
+          meta_description?: string
+          meta_keywords?: string
+          phone?: string
+          site_name?: string
+          site_name_en?: string
+          tagline?: string
+          updated_at?: string
+          x_url?: string
           youtube_url?: string
         }
         Relationships: []
@@ -96,6 +229,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_stats: { Args: { _days?: number }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -103,6 +237,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      record_view: { Args: { _article_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"
