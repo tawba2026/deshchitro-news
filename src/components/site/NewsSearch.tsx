@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, LoaderCircle, Search, X } from "lucide-react";
-import { categoryName, searchArticlesQuery, toBn } from "@/lib/news";
+import { articleImage, categoryName, searchArticlesQuery, toBn } from "@/lib/news";
 
 export function NewsSearch() {
   const params = useSearch({ strict: false });
@@ -57,9 +57,14 @@ export function NewsSearch() {
         </div>
         {!pending && results.isError && <button type="button" className="p-4 text-primary" onClick={() => results.refetch()}>আবার চেষ্টা করুন</button>}
         {!pending && !results.isError && results.data?.items.map((a) => <Link key={a.id} to="/article/$id" params={{ id: a.id }} onClick={() => setOpen(false)}
-          className="block border-b border-border px-4 py-3 hover:bg-secondary focus:bg-secondary focus:outline-hidden">
-          <span className="text-xs font-semibold text-primary">{categoryName(a.category)}</span>
-          <span className="mt-1 block text-sm leading-relaxed font-semibold text-headline">{a.title}</span>
+          className="flex items-center gap-3 border-b border-border px-4 py-3 hover:bg-secondary focus:bg-secondary focus:outline-hidden">
+          {articleImage(a)
+            ? <img src={articleImage(a)} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-sm object-cover" />
+            : <span aria-hidden="true" className="grid h-14 w-20 shrink-0 place-items-center rounded-sm bg-muted text-xs text-muted-foreground">ছবি নেই</span>}
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-primary">{categoryName(a.category)}</span>
+            <span className="mt-1 block text-sm leading-relaxed font-semibold text-headline">{a.title}</span>
+          </span>
         </Link>)}
         {!pending && !results.isError && results.data?.total === 0 && <p className="px-4 py-5 text-sm text-muted-foreground">কোনো খবর পাওয়া যায়নি। অন্য শব্দ বা বিভাগের নাম লিখুন।</p>}
         {!pending && !!results.data?.total && <Link to="/search" search={{ q: term }} onClick={() => setOpen(false)} className="flex items-center justify-between bg-secondary px-4 py-3 text-sm font-bold text-primary">সব ফলাফল দেখুন<ArrowRight className="h-4 w-4" /></Link>}
