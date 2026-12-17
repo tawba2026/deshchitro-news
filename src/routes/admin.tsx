@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Pencil, Trash2, Plus, LogOut, Upload, ExternalLink } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { allArticlesQuery, articleImage, categoryName, EDITABLE_CATEGORIES, timeAgo, toBn, youtubeId, facebookEmbed, type Article } from "@/lib/news";
+import { allArticlesQuery, articleImage, ARTICLE_LIST_COLUMNS, EDITABLE_CATEGORIES, toBn, youtubeId, facebookEmbed, type Article } from "@/lib/news";
+import { adminDashboardMetricsQuery, parseArticleBackup } from "@/lib/admin-dashboard";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -96,9 +97,10 @@ function AuthForm() {
 type Draft = Pick<Article, "title" | "summary" | "category" | "image_url" | "image_caption" | "reporter" | "is_breaking" | "show_on_top" | "body" | "youtube_url" | "facebook_url">;
 const EMPTY: Draft = { title: "", summary: "", category: "bangladesh", image_url: "", image_caption: "", reporter: "নিজস্ব প্রতিবেদক", is_breaking: false, show_on_top: true, body: "", youtube_url: "", facebook_url: "" };
 
-function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; onDone: () => void }) {
+function Editor({ initial, id, kind, onDone }: { initial: Draft; id: string | null; kind: "news" | "video"; onDone: () => void }) {
   const [d, setD] = useState<Draft>(initial);
   const qc = useQueryClient();
+  const hasVideo = Boolean(youtubeId(d.youtube_url) || facebookEmbed(d.facebook_url));
   const save = useMutation({
     mutationFn: async () => {
       const res = id
@@ -106,7 +108,13 @@ function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; on
         : await supabase.from("articles").insert(d);
       if (res.error) throw new Error(res.error.message);
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["articles"] }); toast.success("সংরক্ষিত হয়েছে"); onDone(); },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "dashboard-metrics"] });
+      toast.success("সংরক্ষিত হয়েছে");
+      onDone();
+    },
     onError: (e) => toast.error(e.message),
   });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
@@ -125,7 +133,7 @@ function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; on
   const vid = youtubeId(d.youtube_url);
   return (
     <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-4 rounded-sm border border-border p-5">
-      <h2 className="text-xl font-bold text-headline">{id ? "খবর সম্পাদনা" : "নতুন খবর"}</h2>
+      <h2 className="text-xl font-bold text-headline">{id ? "খবর সম্পাদনা" : kind === "video" ? "নতুন ভিডিও খবর" : "নতুন খবর"}</h2>
       <div className="space-y-1"><Label htmlFor="t">শিরোনাম (Headline)</Label><Input id="t" required value={d.title} onChange={(e) => set("title", e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor="s">সারসংক্ষেপ</Label><Textarea id="s" value={d.summary} onChange={(e) => set("summary", e.target.value)} /></div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -158,6 +166,7 @@ function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; on
         <Input id="fb" value={d.facebook_url} onChange={(e) => set("facebook_url", e.target.value)} placeholder="https://www.facebook.com/…/videos/…" />
         {d.facebook_url && !facebookEmbed(d.facebook_url) && <p className="text-xs text-destructive">সঠিক Facebook ভিডিও লিংক দিন।</p>}
         {facebookEmbed(d.facebook_url) && <p className="text-xs text-muted-foreground">ভিডিওটি খবরের পাতায় দেখাবে। ভিডিওটি Facebook-এ পাবলিক হতে হবে। একটা ছবিও দিন, সেটা কার্ডে দেখাবে।</p>}
+        {kind === "video" && !hasVideo && <p className="text-xs text-destructive">ভিডিও খবর সংরক্ষণ করতে একটি বৈধ YouTube বা Facebook ভিডিও লিংক দিন।</p>}
       </div>
       <div className="space-y-1"><Label htmlFor="cap">ছবির ক্যাপশন</Label><Input id="cap" value={d.image_caption} onChange={(e) => set("image_caption", e.target.value)} /></div>
       <div className="flex flex-wrap gap-6">
@@ -165,7 +174,7 @@ function Editor({ initial, id, onDone }: { initial: Draft; id: string | null; on
         <label className="flex items-center gap-2"><Switch checked={d.show_on_top} onCheckedChange={(v) => set("show_on_top", v)} />হোমপেজের শীর্ষে দেখাও</label>
       </div>
       <div className="space-y-1"><Label>মূল লেখা</Label><RichEditor value={d.body} onChange={(v) => set("body", v)} /></div>
-      <div className="flex gap-2"><Button type="submit" disabled={save.isPending || uploading || (d.youtube_url !== "" && !vid) || (d.facebook_url !== "" && !facebookEmbed(d.facebook_url))}>সংরক্ষণ করুন</Button><Button type="button" variant="outline" onClick={onDone}>বাতিল</Button></div>
+      <div className="flex gap-2"><Button type="submit" disabled={save.isPending || uploading || (d.youtube_url !== "" && !vid) || (d.facebook_url !== "" && !facebookEmbed(d.facebook_url)) || (kind === "video" && !hasVideo)}>সংরক্ষণ করুন</Button><Button type="button" variant="outline" onClick={onDone}>বাতিল</Button></div>
     </form>
   );
 }
@@ -174,72 +183,173 @@ function Dashboard({ session }: { session: Session }) {
   const role = useQuery({
     queryKey: ["is-admin", session.user.id],
     queryFn: async () => {
-      const { data } = await supabase.rpc("has_role", { _user_id: session.user.id, _role: "admin" });
+      const { data, error } = await supabase.rpc("has_role", { _user_id: session.user.id, _role: "admin" });
+      if (error) throw new Error(error.message);
       return data === true;
     },
   });
-  const list = useQuery(allArticlesQuery());
+  const list = useQuery({ ...allArticlesQuery(), enabled: role.data === true });
+  const metrics = useQuery({ ...adminDashboardMetricsQuery(), enabled: role.data === true, refetchInterval: 60_000 });
   const qc = useQueryClient();
-  const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
-  const [filter, setFilter] = useState("");
-  const all = list.data ?? [];
-  const shown = all.filter((a) => a.title.includes(filter.trim()));
+  const [editing, setEditing] = useState<{ id: string | null; draft: Draft; kind: "news" | "video" } | null>(null);
   const del = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("articles").delete().eq("id", id); if (error) throw new Error(error.message); },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["articles"] }); toast.success("মুছে ফেলা হয়েছে"); },
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("articles").delete().eq("id", id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "dashboard-metrics"] });
+      toast.success("মুছে ফেলা হয়েছে");
+    },
     onError: (e) => toast.error(e.message),
   });
-  const signOut = <Button variant="outline" onClick={() => void supabase.auth.signOut()}><LogOut className="h-4 w-4" />লগআউট</Button>;
+  const toggleTop = useMutation({
+    mutationFn: async (article: Article) => {
+      const { error } = await supabase
+        .from("articles")
+        .update({ show_on_top: !article.show_on_top })
+        .eq("id", article.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "articles"] });
+      toast.success("হোমপেজের লিড সেটিং আপডেট হয়েছে");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const restore = useMutation({
+    mutationFn: async (articles: Article[]) => {
+      const batchSize = 100;
+      for (let start = 0; start < articles.length; start += batchSize) {
+        const { error } = await supabase
+          .from("articles")
+          .upsert(articles.slice(start, start + batchSize), { onConflict: "id" });
+        if (error) throw new Error(error.message);
+      }
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "dashboard-metrics"] });
+      toast.success("Article backup restore সম্পন্ন হয়েছে");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("লগআউট হয়েছে");
+  };
   if (role.isLoading) return <p className="p-10 text-center">লোড হচ্ছে…</p>;
-  if (!role.data) return <div className="mx-auto my-16 max-w-md space-y-4 text-center"><p>এই অ্যাকাউন্টের সম্পাদনার অনুমতি নেই।</p>{signOut}</div>;
+  if (role.isError) return <div role="alert" className="mx-auto my-16 max-w-md space-y-4 text-center"><p>অ্যাডমিন অনুমতি যাচাই করা যায়নি।</p><Button variant="outline" onClick={() => void role.refetch()}>আবার চেষ্টা করুন</Button></div>;
+  if (!role.data) return <div className="mx-auto my-16 max-w-md space-y-4 text-center"><p>এই অ্যাকাউন্টের সম্পাদনার অনুমতি নেই।</p><Button variant="outline" onClick={() => void signOut()}>লগআউট</Button></div>;
+  const create = (kind: "news" | "video") => setEditing({ id: null, draft: EMPTY, kind });
+  const edit = (article: Article) => setEditing({
+    id: article.id,
+    kind: article.youtube_url || article.facebook_url ? "video" : "news",
+    draft: {
+      title: article.title,
+      summary: article.summary,
+      category: article.category,
+      image_url: article.image_url,
+      image_caption: article.image_caption,
+      reporter: article.reporter,
+      is_breaking: article.is_breaking,
+      show_on_top: article.show_on_top,
+      body: article.body,
+      youtube_url: article.youtube_url,
+      facebook_url: article.facebook_url,
+    },
+  });
+  const exportArticles = async () => {
+    const articles: Article[] = [];
+    const pageSize = 500;
+    let start = 0;
+    while (true) {
+      const { data, error } = await supabase
+        .from("articles")
+        .select(ARTICLE_LIST_COLUMNS)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(start, start + pageSize - 1);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      articles.push(...data);
+      if (data.length < pageSize) break;
+      start += pageSize;
+    }
+
+    const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), articles }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `deshchitro-articles-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    toast.success(`${toBn(articles.length)}টি খবর export করা হয়েছে`);
+  };
+  const restoreArticles = async (file: File) => {
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Backup file ৫০ MB-এর বেশি হতে পারবে না।");
+      return;
+    }
+
+    let data: unknown;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      toast.error("ফাইলটি পড়া যাচ্ছে না বা JSON সঠিক নয়।");
+      return;
+    }
+
+    let articles: Article[];
+    try {
+      articles = parseArticleBackup(data);
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      toast.error(error.message);
+      return;
+    }
+    if (!articles.length) {
+      toast.error("Backup-এ কোনো খবর নেই।");
+      return;
+    }
+    if (!window.confirm(`${toBn(articles.length)}টি খবর restore হবে। একই ID থাকলে বর্তমান খবর replace হবে। চালিয়ে যাবেন?`)) return;
+    restore.mutate(articles);
+  };
+
+  if (editing) {
+    return <Editor key={editing.id ?? editing.kind} id={editing.id} kind={editing.kind} initial={editing.draft} onDone={() => setEditing(null)} />;
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-headline">সম্পাদক প্যানেল</h1>
-        <div className="flex gap-2">
-          <Button onClick={() => setEditing({ id: null, draft: EMPTY })}><Plus className="h-4 w-4" />নতুন খবর</Button>
-          {signOut}
-        </div>
-      </div>
-      {editing ? (
-        <Editor key={editing.id ?? "new"} id={editing.id} initial={editing.draft} onDone={() => setEditing(null)} />
-      ) : (
-        <>
-        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ["মোট খবর", all.length],
-            ["ব্রেকিং", all.filter((a) => a.is_breaking).length],
-            ["ভিডিও খবর", all.filter((a) => a.youtube_url || a.facebook_url).length],
-            ["মোট পাঠ", all.reduce((n, a) => n + a.views, 0)],
-          ].map(([l, n]) => (
-            <div key={String(l)} className="rounded-sm border border-border p-4"><p className="text-sm text-muted-foreground">{l}</p><p className="text-2xl font-bold text-headline">{toBn(Number(n))}</p></div>
-          ))}
-        </div>
-        <Input className="mb-3" placeholder="শিরোনাম দিয়ে খুঁজুন…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        <div className="divide-y divide-border rounded-sm border border-border">
-          {shown.map((a) => (
-            <div key={a.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3">
-              <img src={articleImage(a)} alt="" className="h-12 w-16 shrink-0 rounded-sm object-cover" />
-              <div className="min-w-0">
-                <p className="truncate font-semibold text-headline">{a.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {categoryName(a.category)} · {timeAgo(a.created_at)}
-                  {a.is_breaking && <span className="ml-2 font-semibold text-primary">ব্রেকিং</span>}
-                  {!a.show_on_top && <span className="ml-2 text-muted-foreground">শীর্ষে লুকানো</span>}
-                  {(a.youtube_url || a.facebook_url) && <span className="ml-2 font-semibold text-primary">ভিডিও</span>}
-                </p>
-              </div>
-              <div className="flex shrink-0 gap-1">
-                <Button size="icon" variant="ghost" aria-label="দেখুন" asChild><Link to="/article/$id" params={{ id: a.id }}><ExternalLink className="h-4 w-4" /></Link></Button>
-                <Button size="icon" variant="ghost" aria-label="সম্পাদনা" onClick={() => setEditing({ id: a.id, draft: { title: a.title, summary: a.summary, category: a.category, image_url: a.image_url, image_caption: a.image_caption, reporter: a.reporter, is_breaking: a.is_breaking, show_on_top: a.show_on_top, body: a.body, youtube_url: a.youtube_url, facebook_url: a.facebook_url } })}><Pencil className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" aria-label="মুছুন" onClick={() => { if (confirm("খবরটি মুছে ফেলবেন?")) del.mutate(a.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-              </div>
-            </div>
-          ))}
-        </div>
-        </>
-      )}
-    </div>
+    <AdminDashboard
+      session={session}
+      articles={list.data ?? []}
+      metrics={metrics.data}
+      articlesLoading={list.isPending}
+      articlesError={list.isError}
+      metricsError={metrics.isError}
+      onRetryArticles={() => void list.refetch()}
+      onRetryMetrics={() => void metrics.refetch()}
+      onCreate={create}
+      onEdit={edit}
+      onDelete={(id) => del.mutate(id)}
+      onToggleTop={(article) => toggleTop.mutate(article)}
+      topSaving={toggleTop.isPending}
+      onExport={() => void exportArticles()}
+      onRestore={(file) => void restoreArticles(file)}
+      restorePending={restore.isPending}
+      onSignOut={() => void signOut()}
+    />
   );
 }
 

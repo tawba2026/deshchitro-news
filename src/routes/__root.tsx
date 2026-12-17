@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  useLocation,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -126,17 +127,24 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isAdminRoute = useLocation({ select: (location) => location.pathname.startsWith("/admin") });
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Header />
-      <NavBar />
-      <BreakingTicker />
-      <main className="min-h-[60vh]">
+      {isAdminRoute ? (
         <Outlet />
-      </main>
-      <Footer />
+      ) : (
+        <>
+          <Header />
+          <NavBar />
+          <BreakingTicker />
+          <main className="min-h-[60vh]">
+            <Outlet />
+          </main>
+          <Footer />
+        </>
+      )}
       <Toaster />
     </QueryClientProvider>
   );

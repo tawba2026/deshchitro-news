@@ -52,7 +52,7 @@ export function formatBnDate(iso: string | Date): string {
   }).format(new Date(iso));
 }
 
-const LIST_COLS =
+export const ARTICLE_LIST_COLUMNS =
   "id,title,summary,category,image_url,reporter,is_breaking,is_lead,views,created_at,image_caption,body,updated_at,youtube_url,show_on_top,facebook_url";
 
 export const allArticlesQuery = () =>
@@ -61,7 +61,7 @@ export const allArticlesQuery = () =>
     queryFn: async (): Promise<Article[]> => {
       const { data, error } = await supabase
         .from("articles")
-        .select(LIST_COLS)
+        .select(ARTICLE_LIST_COLUMNS)
         .order("created_at", { ascending: false })
         .limit(200);
       if (error) throw new Error(error.message);
@@ -108,7 +108,7 @@ export const searchArticlesQuery = (q: string, page = 1, pageSize = 24) =>
     staleTime: 30_000,
     queryFn: async ({ signal }): Promise<{ items: Article[]; total: number }> => {
       if (!q.trim()) return { items: [], total: 0 };
-      let query = supabase.from("articles").select(LIST_COLS, { count: "exact" });
+      let query = supabase.from("articles").select(ARTICLE_LIST_COLUMNS, { count: "exact" });
       for (const filter of newsSearchFilters(q)) query = query.or(filter);
       const start = (Math.max(1, page) - 1) * pageSize;
       const { data, count, error } = await query.order("created_at", { ascending: false })
